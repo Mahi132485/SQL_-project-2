@@ -1,0 +1,122 @@
+-- CREATE DATABASE
+CREATE DATABASE Ecommerce_Analysis;
+
+-- USE DATABASE
+USE Ecommerce_Analysis;
+
+-- 1. Users Table
+CREATE TABLE Users (
+  user_id INT PRIMARY KEY,
+  name VARCHAR(50),
+  country VARCHAR(50),
+  signup_date DATE
+);
+
+select * from users;
+
+-- 2. Orders Table
+CREATE TABLE Orders (
+  order_id INT PRIMARY KEY,
+  user_id INT,
+  order_date DATE,
+  total_amount DECIMAL(10, 2),
+  status VARCHAR(20),
+  FOREIGN KEY (user_id) REFERENCES Users(user_id)
+);
+
+select * from orders;
+
+
+CREATE TABLE Order_Items (
+  item_id INT PRIMARY KEY,
+  order_id INT,
+  product_id INT,
+  category VARCHAR(50),
+  quantity INT,
+  price DECIMAL(10, 2),
+  FOREIGN KEY (order_id) REFERENCES Orders(order_id)
+);
+
+select * from order_items;
+
+-- 2. Mock Data - Users Data
+INSERT INTO Users VALUES
+(1, 'Aman Sharma', 'India', '2026-01-15'),
+(2, 'Priya Patel', 'India', '2026-02-10'),
+(3, 'John Doe', 'USA', '2025-05-20'),
+(4, 'Rahul Verma', 'India', '2026-03-01'),
+(5, 'Sneha Reddy', 'India', '2025-11-12');
+
+select * from users;
+
+-- 2. Mock Data - Orders Data 
+INSERT INTO Orders VALUES
+(101, 1, '2026-01-20', 1500.00, 'Delivered'),
+(102, 1, '2026-02-15', 800.00, 'Delivered'),
+(103, 2, '2026-02-12', 2500.00, 'Delivered');
+
+select * from orders;
+
+DROP TABLE Order_Items;
+
+-- Orders Data - REMAINING
+INSERT INTO Orders VALUES
+(104, 3, '2025-06-01', 5000.00, 'Delivered'),
+(105, 4, '2026-04-10', 1200.00, 'Cancelled'),
+(106, 2, '2026-05-20', 300.00, 'Returned');
+
+-- Order Items Data
+INSERT INTO Order_Items VALUES
+(1, 101, 501, 'Electronics', 1, 1500.00),
+(2, 102, 502, 'Clothing', 2, 400.00),
+(3, 103, 503, 'Electronics', 1, 2000.00),
+(4, 103, 504, 'Books', 1, 500.00),
+(5, 104, 501, 'Electronics', 2, 1500.00),
+(6, 104, 505, 'Home Decor', 4, 500.00),
+(7, 105, 502, 'Clothing', 3, 400.00),
+(8, 106, 504, 'Books', 1, 300.00);
+
+-- TASK 1: Monthly Sales Trend (Revenue & Order Count)
+SELECT
+  DATE_FORMAT(order_date, '%Y-%m') AS Sales_Month,
+  COUNT(order_id) AS Total_Orders,
+  SUM(total_amount) AS Total_Revenue
+FROM Orders
+WHERE status <> 'Cancelled'
+GROUP BY DATE_FORMAT(order_date, '%Y-%m')
+ORDER BY Sales_Month;
+
+-- TASK 2: Fast-Converting Customers (First 30 Days)
+SELECT DISTINCT u.user_id, u.name, u.signup_date, o.order_date
+FROM Users u
+JOIN Orders o ON u.user_id = o.user_id
+WHERE DATEDIFF(o.order_date, u.signup_date) BETWEEN 0 AND 30;
+
+-- TASK 3: Top Performing Product Categories
+SELECT
+  category,
+  SUM(quantity) AS Total_Quantity_Sold,
+  SUM(quantity * price) AS Category_Revenue
+FROM Order_Items
+GROUP BY category
+ORDER BY Total_Quantity_Sold DESC;
+
+-- TASK 4: Average Order Value (AOV) per User
+SELECT
+  u.user_id,
+  u.name,
+  COUNT(o.order_id) AS Total_Orders,
+  AVG(o.total_amount) AS Average_Order_Value
+FROM Users u
+LEFT JOIN Orders o ON u.user_id = o.user_id
+GROUP BY u.user_id, u.name;
+
+-- TASK 5: Churn Risk Analysis (Inactive Customers)
+SELECT user_id, name, signup_date
+FROM Users
+WHERE user_id NOT IN (
+  SELECT DISTINCT user_id
+  FROM Orders
+  WHERE order_date >= DATE_SUB('2026-07-27', INTERVAL 6 MONTH)
+);
+
